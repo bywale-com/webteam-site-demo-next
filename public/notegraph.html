@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, #root { width: 100%; height: 100%; overflow: hidden; }
+    body { background: transparent; }
+    /* Strip Excalidraw's white canvas/background bleed */
+    .excalidraw { background: transparent !important; }
+    .excalidraw canvas { background: transparent !important; }
+    #root { background: transparent !important; }
+  </style>
+
+  <link
+    rel="stylesheet"
+    href="https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/dev/index.css"
+  />
+
+  <script>
+    window.EXCALIDRAW_ASSET_PATH =
+      'https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/';
+  </script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@19.0.0",
+      "react/jsx-runtime": "https://esm.sh/react@19.0.0/jsx-runtime",
+      "react-dom": "https://esm.sh/react-dom@19.0.0",
+      "react-dom/client": "https://esm.sh/react-dom@19.0.0/client"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="module">
+    import React from 'react';
+    import { createRoot } from 'react-dom/client';
+    import * as ExcalidrawLib from
+      'https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/dev/index.js?external=react,react-dom';
+
+    let excalidrawAPI = null;
+
+    const App = () => {
+      const [api, setApi] = React.useState(null);
+
+      React.useEffect(() => {
+        if (api) {
+          excalidrawAPI = api;
+          window.parent.postMessage({ type: 'NOTEGRAPH_READY' }, '*');
+        }
+      }, [api]);
+
+      return React.createElement(
+        'div',
+        { style: { width: '100%', height: '100%' } },
+        React.createElement(ExcalidrawLib.Excalidraw, {
+          excalidrawAPI: (a) => setApi(a),
+          UIOptions: {
+            canvasActions: {
+              export: false,
+              loadScene: false,
+              saveToActiveFile: false,
+              saveAsImage: false,
+            },
+          },
+          viewModeEnabled: true,
+          zenModeEnabled: false,
+          gridModeEnabled: false,
+        })
+      );
+    };
+
+    const root = createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+
+    window.addEventListener('message', (e) => {
+      if (e.source !== window.parent) return;
+      if (!excalidrawAPI) return;
+
+      const { type, elements } = e.data || {};
+
+      if (type === 'DRAW_ELEMENTS' && Array.isArray(elements)) {
+        excalidrawAPI.updateScene({ elements });
+        excalidrawAPI.scrollToContent();
+      }
+
+      if (type === 'CLEAR_CANVAS') {
+        excalidrawAPI.updateScene({ elements: [] });
+      }
+    });
+  </script>
+</body>
+</html>
